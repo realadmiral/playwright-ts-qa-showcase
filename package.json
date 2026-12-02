@@ -1,0 +1,28 @@
+{
+  "name": "playwright-ts-qa-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "description": "Playwright + TypeScript QA automation showcase: SauceDemo UI and Restful-Booker API tests, CI, documented bugs and a test-case-to-test generator",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --project=ui",
+    "test:api": "playwright test --project=api",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "report": "playwright show-report",
+    "generate": "node generator/generate-test.mts",
+    "generate:all": "node generator/generate-test.mts --all",
+    "test:generated": "playwright test -c generator/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}
