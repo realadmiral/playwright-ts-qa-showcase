@@ -6,27 +6,20 @@ How this repo was built with an AI agent (Claude Code): the agent proposes, the 
 See [CLAUDE.md](CLAUDE.md) — working agreement, code rules, "Testing practice", definition of done. Detailed rules, one skill, one agent and a lint hook live in `.claude/` (overview in the README, section "Working with the AI agent").
 
 ## Key prompts
-The prompts that changed the outcome, grouped by what they were for (paraphrased, not verbatim).
+The prompts that changed the outcome. Wording is cleaned up for readability; the meaning and the order are as they happened.
 
-| Purpose | Prompt (intent) | Why it was worth asking | What it changed |
-|---|---|---|---|
-| Working contract | "You propose, I review. No big changes without my confirmation; go step by step through the plan." | The work is judged as much on collaboration as on code, so every step must be a reviewable proposal | `CLAUDE.md` came first; each step was shown before it was written |
-| Challenging a design decision | "How optimal is it that `storageState` is not set in the config?" | A decision justified by the agent alone is untested; asking for the trade-off exposes weak reasoning | The justification was found to be wrong and rewritten honestly (mistake #1) |
-| Finding a coverage gap | "Is there a check that a product has the same price on the page and in the cart, with the same rounding?" | Existing tests compared only names, so a wrong price in the cart would have passed | Price checks on the catalog, cart and overview (first from one source in `test-data`, later from the page itself — see decision #4) |
-| Applying business severity | "A wrong price in the cart is already a bug — what if that check is soft?" | A hard assertion stops at the first mismatch and hides the other pages | `expect.soft` for independent value checks, plus a soft-vs-hard rule in `CLAUDE.md` |
-| Questioning an oracle | "Is there a check of how tax is calculated?" | Totals were derived from the tax the page itself displayed, so the rule was never tested | The rule was observed on 9 carts (table below); first asserted as a literal value for a fixed cart, later as the observed rate once the products stopped being fixed (decision #4) |
-| Test-design principle | "Everything in one test is bad. Tests must be isolated and self-contained — make it a rule for the agent and a finding for the worklog." | A chained test hides every failure after the first one | The flow became five independent tests with a per-test fixture; rule in `CLAUDE.md` (mistake #5) |
-| Configuration hygiene | "Create an env file — hardcoded URLs and credentials are not good." | Hardcoded values tie tests to one environment | `.env`, `.env.example`, a loader without fallbacks, a CI step that builds `.env` |
-| Independent verification | "Run the auditor." (five times, at different stages) | The author's own checks are biased towards what the author already looked at | Each audit found real issues; one suggested fix turned out to be wrong (mistake #4) |
-| Scope control | "Don't port that much — port something universal, about testing practice and instructions." | A public repo should not be padded or carry another project's material | A small, rewritten `.claude/`: rules, a bug-hunting skill, a test-review skill, an audit agent, a lint hook |
-| Brief compliance | "Violating the brief is undesirable." | Trimming the README must not remove what the brief requires | README shortened; bug reports and their anchors untouched |
-| Completeness check | "Is it described what is not covered?" | A reviewer expects scope decisions to be justified | "Deliberately not covered" expanded with a reason for every item |
-| Challenging how general a test is | "This test is not universal — if all the products change, the test and the test data have to be rewritten." | A check that needs particular data stops being a check of the behaviour | Sorting tests now compare the page with its own list before the change; only the catalog test knows the products |
-| Questioning hidden set-up | "Is `beforeEach` needed if every test opens the page itself?" | A hook hides the precondition, and an assertion in it reports "hook failed" | The hook is gone; each test opens the catalog itself, and the Page Object's `openCatalog()` does the waiting |
-| Asking where data belongs | "What do you think about this table of fields and errors — where should it be?" (asked twice, for two tests) | Expected-value tables are data about the application, not part of a scenario | Both moved to `test-data/`, typed against the data they describe |
-| Asking where a check gets its value | "Where does this check come from — the page or test-data? And why soft? What if the first login succeeds?" | The honest answer needed an experiment, not an argument | A simulated successful login showed the soft check did nothing there; it was removed and the rule about `soft` tightened |
-| Research before building | "Search the internet for who has done this before — we need to think through all the cases so the script is right the first time." | A pipeline built from assumptions repeats known failure modes | Design changed: live-DOM grounding, structured output with `needs_page_object_changes`, one bounded repair round with assertion/test-count guards (it counts assertions; it does not compare expected values) |
-| Positioning against existing tools | "Doesn't the Playwright agent do the same thing?" | The honest answer decides what to build and how to describe it | A thin pipeline that knows the repo's rules, plus a "related work" paragraph that says how it differs |
+| Prompt | What it changed |
+|---|---|
+| "You propose, I review. Nothing big without my OK, one plan step at a time." | `CLAUDE.md` came first; each step was shown before it was written |
+| "How optimal is it that `storageState` is not set in the config?" | The justification was found to be wrong and rewritten honestly (mistake #1) |
+| "Is there a check that a product has the same price in the catalog and in the cart?" | Price checks on the catalog, cart and overview (first from one source in `test-data`, later from the page itself — see decision #4) |
+| "A wrong price in the cart is already a bug — what if that check is soft?" | `expect.soft` for independent value checks, plus a soft-vs-hard rule in `CLAUDE.md` |
+| "Is there a check of how tax is calculated?" | The rule was observed on 9 carts (table below); first asserted as a literal value for a fixed cart, later as the observed rate once the products stopped being fixed (decision #4) |
+| "Everything in one test is bad. Tests must be independent — make it a rule for you and a finding for the worklog." | The flow became five independent tests with a per-test fixture; rule in `CLAUDE.md` (mistake #5) |
+| "Run the auditor." (five times, at different stages) | Each audit found real issues; one suggested fix turned out to be wrong (mistake #4) |
+| "This test is not universal — if all the products change, the test and the test data have to be rewritten." | Sorting tests now compare the page with its own list before the change; only the catalog test knows the products |
+| "Is `beforeEach` needed if every test opens the page itself?" | The hook is gone; each test opens the catalog itself, and the Page Object's `openCatalog()` does the waiting |
+| "Doesn't the Playwright agent do the same thing?" | A thin pipeline that knows the repo's rules, plus a "related work" paragraph that says how it differs |
 
 ## Human review decisions
 Places where the human's review changed the agent's design.

@@ -8,22 +8,46 @@ How the work was done with an AI agent (agent rules, key prompts, where the agen
 
 ## Quick start
 
-Requires Node ≥ 20.19 (ESLint 10 needs it; the bonus generator needs 22.18+; the `.env` file is loaded with Node's built-in `process.loadEnvFile`, no extra dependency).
+Step by step, from an empty machine:
 
-```bash
-npm ci
-cp .env.example .env            # public demo credentials of both sites
-npx playwright install chromium
+1. **Install the tools** (once): [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org/) **20.19 or newer** (ESLint 10 needs it). Check with `node -v` and `git --version`.
+2. **Clone the repository** and go into it:
+   ```bash
+   git clone <repo-url>
+   cd playwright-ts-qa-showcase
+   ```
+3. **Install the dependencies** (exactly the versions in `package-lock.json`):
+   ```bash
+   npm ci
+   ```
+4. **Create your `.env`** from the template. It holds the URLs and the public demo credentials of both sites; the real `.env` is gitignored:
+   ```bash
+   cp .env.example .env        # Windows (cmd): copy .env.example .env
+   ```
+5. **Install the browser** Playwright drives (Chromium only):
+   ```bash
+   npx playwright install chromium     # on Linux add --with-deps
+   ```
+6. **Run all the tests** (UI and API, usually under 30 seconds):
+   ```bash
+   npm test
+   ```
+   A healthy run ends with `28 passed`. The six known-bug tests show as ✘ in the list but are counted as passed (see [Known bugs](#known-bugs)).
+7. **Open the HTML report** of that run:
+   ```bash
+   npm run report
+   ```
 
-npm test                        # both projects (ui + api)
-npm run test:ui
-npm run test:api
-npm run test:generated          # bonus: the generated drafts (own config, not part of CI)
-npm run report                  # open the last HTML report
-npm run typecheck && npm run lint
-```
+Other commands:
 
-Run one test: `npx playwright test -g "PUT replaces"`.
+| Command | What it does |
+|---|---|
+| `npm run test:ui` / `npm run test:api` | only one of the two projects |
+| `npx playwright test -g "PUT replaces"` | one test, found by part of its title |
+| `npm run typecheck` / `npm run lint` | TypeScript check / ESLint |
+| `npm run test:generated` | bonus: run the generated drafts (own config, not part of CI) |
+
+The bonus generator needs the `claude` CLI and Node 22.18+; see [`generator/README.md`](generator/README.md). The `.env` file is loaded with Node's built-in `process.loadEnvFile`, no extra dependency.
 
 ## Configuration
 
@@ -101,77 +125,122 @@ generator/             bonus: test case → Playwright test (see "Bonus")
 
 ## Known bugs
 
-Each bug has a test marked `test.fail()` and a `// Bug: README.md#bug-N` comment in the code. A `test.fail()` test is reported as passed while the bug exists and turns red when it is fixed — remove the marker then.
+Each bug has a test marked `test.fail()` and a `// Bug: README.md#bug-N` comment in the code. A `test.fail()` test is reported as passed while the bug exists and turns red when it is fixed — remove the marker then. Every report below was reproduced on the live sites on 2026-12-02; texts and status codes are quoted as observed. Report format: preconditions (state that already exists), numbered steps (every action), **Actual** before **Expected**, then the test that covers it.
 
 <a id="bug-1"></a>
-### Bug 1. [Web / Cart] Checkout is allowed with an empty cart
+### Bug 1. [Web / Cart → Checkout] An order can be placed with an empty cart
+
+**Preconditions:** a fresh session logged in as `standard_user`; the cart is empty (no badge on the cart icon).
 
 **Steps**
-1. Log in as `standard_user`.
-2. Open `/cart.html` without adding any product.
-3. Click Checkout, fill in the form, click Continue, then Finish.
+1. Click the cart icon in the header (`/cart.html`).
+2. Look at the "Checkout" button.
+3. Click "Checkout".
+4. Enter First Name `Auto`, Last Name `Tester`, Zip/Postal Code `01001` and click "Continue".
+5. On "Checkout: Overview" click "Finish".
 
-**Actual result:** the Checkout button is enabled and the order completes: the overview shows "Item total: $0" (without cents, unlike every other amount) and "Total: $0.00", then "Thank you for your order!".
+**Actual result:**
+- Step 2: the cart lists 0 items and "Checkout" is **enabled**.
+- Step 4: the overview opens with no items and shows `Item total: $0` (no cents, while every other amount is written `$X.XX`), `Tax: $0.00`, `Total: $0.00`.
+- Step 5: the app opens `/checkout-complete.html` with **"Thank you for your order!"**.
 
-**Expected result:** an empty cart cannot be checked out (button disabled or a message).
+**Expected result:** an empty cart cannot be checked out — "Checkout" is disabled, or the user is told the cart is empty — and no order confirmation is shown.
 
 Test: `Cart: Checkout button is disabled when the cart is empty` — it covers only the "disabled button" fix; if the bug is fixed another way, revisit the marker.
 
 <a id="bug-2"></a>
 ### Bug 2. [Web / Checkout: Your Information] Fields holding only spaces are accepted
 
+**Preconditions:** logged in as `standard_user`; the Sauce Labs Backpack is in the cart.
+
 **Steps**
-1. Log in as `standard_user`, add any product, open Checkout.
-2. Type one space in First Name, Last Name and Zip/Postal Code.
-3. Click Continue.
+1. Click the cart icon, then "Checkout".
+2. Type a single space into First Name, Last Name and Zip/Postal Code.
+3. Click "Continue".
 
-**Actual result:** the user moves on to "Checkout: Overview".
+**Actual result:** the app moves on to `/checkout-step-two.html` ("Checkout: Overview"); no error is shown.
 
-**Expected result:** the same "… is required" errors as for empty fields.
+**Expected result:** the same validation as for empty fields. For reference, with the three fields truly empty the app stays on `/checkout-step-one.html` and shows `Error: First Name is required`.
 
 Test: `Checkout: Continue is rejected when every field holds only spaces`.
 
 <a id="bug-3"></a>
 ### Bug 3. [API / POST /booking] A request without a required field returns 500
 
+**Preconditions:** none (creating a booking needs no token).
+
 **Steps**
-1. Send `POST /booking` with a valid body but without `firstname` (an empty `{}` gives the same).
+1. Send the request below (`firstname` is omitted; an empty body `{}` behaves the same):
+   ```bash
+   curl -i -X POST https://restful-booker.herokuapp.com/booking \
+     -H 'Content-Type: application/json' -H 'Accept: application/json' \
+     -d '{"lastname":"Tester","totalprice":111,"depositpaid":true,"bookingdates":{"checkin":"2027-01-01","checkout":"2027-01-05"}}'
+   ```
 
-**Actual result:** `500 Internal Server Error`; no booking is stored.
+**Actual result:** `HTTP 500`, `content-type: text/plain`, body `Internal Server Error`. No booking is created.
 
-**Expected result:** `400 Bad Request` with a validation message.
+**Expected result:** `400 Bad Request` with a message naming the missing field. The API already answers 400 for a malformed JSON body and for a `PUT` with missing fields, so a validation error is its own convention.
+
+Test: `Booking: create without a required field is rejected with 400`.
 
 <a id="bug-4"></a>
 ### Bug 4. [API / POST /booking] A decimal `totalprice` is silently truncated
 
+**Preconditions:** none.
+
 **Steps**
-1. Send `POST /booking` with `totalprice: 10.75`.
-2. Send `GET /booking/{bookingid}`.
+1. Create a booking whose `totalprice` has cents:
+   ```bash
+   curl -i -X POST https://restful-booker.herokuapp.com/booking \
+     -H 'Content-Type: application/json' -H 'Accept: application/json' \
+     -d '{"firstname":"Auto","lastname":"Tester","totalprice":10.75,"depositpaid":true,"bookingdates":{"checkin":"2027-01-01","checkout":"2027-01-05"}}'
+   ```
+2. Read it back: `curl https://restful-booker.herokuapp.com/booking/<bookingid from step 1>`.
 
-**Actual result:** `200`; both the create response and the `GET` return `totalprice: 10` — the 0.75 is lost.
+**Actual result:** step 1 answers `200` with `"totalprice":10`; step 2 returns `"totalprice":10` too. The 0.75 is lost without any error — for a price field that is silent data loss.
 
-**Expected result:** `10.75` stored as sent, or `400` if decimals are not supported.
+**Expected result:** `10.75` is stored as sent, or the request is rejected with `400` if decimal prices are not supported.
+
+Test: `Booking: a decimal total price is stored as sent`. (The booking created by a reproduction can be removed with `DELETE /booking/{id}` and a token; the test cleans up after itself.)
 
 <a id="bug-5"></a>
 ### Bug 5. [API / POST /booking] An invalid date is accepted and stored as garbage
 
+**Preconditions:** none.
+
 **Steps**
-1. Send `POST /booking` with `bookingdates.checkin: "not-a-date"`.
+1. Create a booking with an invalid check-in date:
+   ```bash
+   curl -i -X POST https://restful-booker.herokuapp.com/booking \
+     -H 'Content-Type: application/json' -H 'Accept: application/json' \
+     -d '{"firstname":"Auto","lastname":"Tester","totalprice":1,"depositpaid":true,"bookingdates":{"checkin":"not-a-date","checkout":"2027-01-05"}}'
+   ```
 
-**Actual result:** `200`; the stored value is `"0NaN-aN-aN"`.
+**Actual result:** `200`; the response shows `"checkin":"0NaN-aN-aN"` — the value a JavaScript date parse of the text produces — and the booking is stored with it.
 
-**Expected result:** `400 Bad Request`.
+**Expected result:** `400 Bad Request` naming the invalid date.
+
+Test: `Booking: create with an invalid check-in date is rejected with 400`.
 
 <a id="bug-6"></a>
 ### Bug 6. [API / POST /booking] A request answered with 418 still creates the booking
 
+**Preconditions:** none; pick a unique first name, for example `AutoTeapot123`.
+
 **Steps**
-1. Send `POST /booking` with a valid body and a unique `firstname`, header `Accept: text/plain`.
-2. Send `GET /booking?firstname=<that name>`.
+1. Send a create request with `Accept: text/plain`:
+   ```bash
+   curl -i -X POST https://restful-booker.herokuapp.com/booking \
+     -H 'Content-Type: application/json' -H 'Accept: text/plain' \
+     -d '{"firstname":"AutoTeapot123","lastname":"Tester","totalprice":1,"depositpaid":true,"bookingdates":{"checkin":"2027-01-01","checkout":"2027-01-05"}}'
+   ```
+2. Search for it: `curl -H 'Accept: application/json' 'https://restful-booker.herokuapp.com/booking?firstname=AutoTeapot123&lastname=Tester'`.
 
-**Actual result:** the response is `418 I'm a Teapot`, yet the search returns the new booking.
+**Actual result:** step 1 answers `HTTP 418` with body `I'm a Teapot` — the request looks rejected. Step 2 returns `[{"bookingid":825}]`: **the booking was created**.
 
-**Expected result:** a rejected request leaves no booking (a client that retries after the error creates duplicates).
+**Expected result:** a request answered with an error creates nothing (or the request is accepted). As it is, a client that retries after the error produces duplicate bookings.
+
+Test: `Booking: a create rejected with 418 leaves no booking behind`.
 
 Bugs 3 and 5 are asserted on the status alone: their tests accept only the two known answers (500/400 and 200/400) before `test.fail()`, so any other status (e.g. a sandbox outage) fails for real.
 
