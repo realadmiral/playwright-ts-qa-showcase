@@ -1,9 +1,12 @@
 import { test, expect } from '@fixtures/ui'
 import { priceLabel } from '@data/money'
+import { pageTitles } from '@data/messages'
+import { products } from '@data/products'
+import { uiUrls } from '@data/routes'
 
-test('Cart: an added product is listed with the price from the catalog', async ({ inventoryPage, cartPage }) => {
+test('Cart: an added product is listed with its catalog price', async ({ inventoryPage, cartPage }) => {
+    const product = products.backpack
     await inventoryPage.openCatalog()
-    const [product] = await inventoryPage.firstProducts(1)
 
     await inventoryPage.addToCart(product.name)
     await inventoryPage.header.openCart()
@@ -14,9 +17,8 @@ test('Cart: an added product is listed with the price from the catalog', async (
     await expect(cartPage.header.cartBadge).toHaveText('1')
 })
 
-test('Cart: removing a product updates the list and the badge', async ({ inventoryPage, cartPage, seedCart }) => {
-    await inventoryPage.openCatalog()
-    const [first, second] = await inventoryPage.firstProducts(2)
+test('Cart: removing a product updates the list and the badge', async ({ cartPage, seedCart }) => {
+    const [first, second] = [products.backpack, products.bikeLight]
     await seedCart([first, second])
     await cartPage.open()
     await expect(cartPage.itemNames).toHaveText([first.name, second.name])
@@ -28,13 +30,18 @@ test('Cart: removing a product updates the list and the badge', async ({ invento
 })
 
 // Bug: README.md#bug-1
-// Covers only the "disabled button" fix (a post-click check races the navigation); another fix keeps it red.
-test('Cart: Checkout button is disabled when the cart is empty', async ({ cartPage }) => {
+// Outcome-based: any fix (disabled button, a message) passes as long as the user stays on the cart.
+test('Cart: an empty cart cannot proceed to checkout', async ({ cartPage }) => {
     await cartPage.open()
+    await expect(cartPage.header.title).toHaveText(pageTitles.cart)
     await expect(cartPage.checkoutButton).toBeVisible()
+    await expect(cartPage.header.cartBadge).toBeHidden()
     await expect(cartPage.items).toHaveCount(0)
     // Marked only after the preconditions: a broken page must fail for real, not count as the known bug.
     test.fail()
 
-    await expect(cartPage.checkoutButton).toBeDisabled()
+    await cartPage.tryCheckout()
+
+    await expect(cartPage.page).toHaveURL(uiUrls.cart)
+    await expect(cartPage.header.title).toHaveText(pageTitles.cart)
 })

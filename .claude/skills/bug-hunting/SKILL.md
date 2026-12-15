@@ -27,6 +27,7 @@ Probe with throwaway scripts or the browser, not with tests. Probe safely:
 | **Side effects of failure** | A rejected or errored request — did it still store, send or charge something? |
 | **Who** | No credentials, wrong credentials, expired token, another user's data |
 | **Consistency** | The same value on every screen it appears; totals vs parts; list vs detail |
+| **Rejection ⇒ nothing stored** | After every rejected request, look for what it may still have created (search by a unique name) — and check the search finds a record that *was* created |
 | **Wording of status** | The right status code and a useful message — not a 500 for bad input, not a 200 for a failure |
 
 ## 4. Design the check, not just the step
@@ -35,6 +36,8 @@ Probe with throwaway scripts or the browser, not with tests. Probe safely:
 - **Assert the effect, not the scaffolding:** the exact text, count, URL or stored value — not that a container is visible. Read the result back from a second place (`GET` after `PUT`, the cart page after "Add").
 - **Negative checks need a positive control:** prove the action was really attempted before asserting that it was blocked.
 - **Would-it-turn-red:** break the feature in your head (or for real, by renaming a locator or no-op'ing the action). If the test still passes, it proves nothing.
+- **Reproduce the report's state in the test.** The preconditions of the bug report and the setup of its test must be the same list (same cart, same account, same payload).
+- **Expected values need a source** (`.claude/rules/oracles.md`): never the app's own formula, never a list read from the page under test.
 - Cheapest level first: a server rule belongs in an API test, not behind four UI clicks.
 
 ## 5. Turn findings into value

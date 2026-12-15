@@ -12,6 +12,6 @@ export const checkoutErrors = {
     postalCodeRequired: 'Error: Postal Code is required',
 } as const
 
-export const pageTitles = { inventory: 'Products' } as const
+export const pageTitles = { inventory: 'Products', cart: 'Your Cart' } as const
 
 export const checkoutComplete = { header: 'Thank you for your order!' } as const

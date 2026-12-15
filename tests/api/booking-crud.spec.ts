@@ -13,6 +13,7 @@ test('Auth: valid credentials return a token', async ({ bookingApi }) => {
 test('Booking: create returns an id and the booking is stored as sent', async ({ bookingApi }) => {
     const response = await bookingApi.create(newBooking)
 
+    // Documented: /apidoc shows `HTTP/1.1 200 OK` for CreateBooking.
     expect(response.status()).toBe(200)
     const body = await response.json()
     expect(body).toEqual({ bookingid: expect.any(Number), booking: newBooking })
@@ -46,7 +47,7 @@ test('Booking: PATCH changes only the given field', async ({ bookingApi, created
 test('Booking: a deleted booking is no longer found', async ({ bookingApi, createdBooking }) => {
     const response = await bookingApi.delete(createdBooking.id)
 
-    // The API answers a successful delete with 201 Created (observed live); asserted as is.
+    // Documented: /apidoc shows `HTTP/1.1 201 Created` for DeleteBooking.
     expect(response.status()).toBe(201)
     const afterDelete = await bookingApi.get(createdBooking.id)
     expect(afterDelete.status()).toBe(404)

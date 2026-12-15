@@ -20,7 +20,7 @@ Report-only: never edit the files you review.
 `eslint.config.mjs` runs `eslint-plugin-playwright`. Don't spend attention re-finding what it catches mechanically, spend it on what it cannot see. Run `npm run lint` first and treat its output as already-known.
 - **Errors (fail the run):** `no-wait-for-timeout`, `no-networkidle`, `no-force-option`, `no-focused-test`, `prefer-web-first-assertions`, `missing-playwright-await`, `valid-expect`, `no-standalone-expect`, `no-unnecessary-assertions`.
 - **Warnings:** `expect-expect`, `no-conditional-in-test`, `no-conditional-expect`, `no-skipped-test`, `max-nested-describe`, `no-wait-for-selector`.
-- **Lint cannot judge, so hunt for these by reading:** tautological assertions (C5), a title that claims more than the assertions prove (H1), a negative check without a positive control (H2), presence asserted where state is the point (H3), a `test.fail()` marker that any failure satisfies (H4), steps chained inside one test (H5), a Page Object value that should come from `test-data/` or `.env`.
+- **Lint cannot judge, so hunt for these by reading:** tautological assertions (C5), a title that claims more than the assertions prove (H1), a negative check without a positive control (H2), presence asserted where state is the point (H3), a `test.fail()` marker that any failure satisfies (H4), steps chained inside one test (H5), a Page Object value that should come from `test-data/` or `.env`, an expected value computed with the app's own formula (C6), a rejection proved by status alone (H12), a setup that differs from the title or bug report (H13), cases looped in one test (H10), a doc claim the code contradicts (M8).
 
 ## Would-it-turn-red test (every test)
 

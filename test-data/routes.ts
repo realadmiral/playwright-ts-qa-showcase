@@ -3,13 +3,14 @@ export const uiRoutes = {
     login: '/',
     inventory: '/inventory.html',
     cart: '/cart.html',
-    checkoutInfo: '/checkout-step-one.html',
 }
 
 /** For toHaveURL / waitForURL. */
 export const uiUrls = {
+    cart: /\/cart\.html$/,
     inventory: /\/inventory\.html$/,
     checkoutInfo: /checkout-step-one/,
+
 }
 
 export const apiRoutes = {

@@ -1,7 +1,7 @@
-# CLAUDE.md — QA Automation test task (SauceDemo UI + Restful-Booker API)
+# CLAUDE.md — QA Automation portfolio project (SauceDemo UI + Restful-Booker API)
 
 ## Context
-Test task for a QA Automation role. Stack: Playwright Test + TypeScript (strict).
+Portfolio project for a QA Automation role. Stack: Playwright Test + TypeScript (strict).
 - UI target: https://www.saucedemo.com — user `standard_user` / `secret_sauce`
 - API target: https://restful-booker.herokuapp.com (docs: /apidoc)
 Result is a public GitHub repo; reviewers judge both the code and how the human works with the agent.
@@ -56,12 +56,11 @@ AI_WORKLOG.md                 agent instructions, key prompts, agent mistakes
   builds on (page reached, item present, count of rows).
 - A scenario's preconditions are written in the test (`await inventoryPage.openCatalog()`), not hidden in `beforeEach`;
   waiting until a page is ready is the Page Object's job (`openCatalog()` waits, `open()` only navigates).
-- Tables of expected values (field → error, credentials → error) live in `test-data/`, typed against what they
-  describe (`keyof Customer`), not inside the test body.
-- A test that needs "some product" takes it from the page (`inventoryPage.firstProducts(n)`), never by name from test-data; only the catalog test knows the product list.
-- Sorting tests check the WHOLE list, not just the first item, against the page's own list read before the change and sorted in the test — never against a product list from test-data, so they stay valid when the products change.
+- Expected values are named constants in `test-data/` (error texts, credentials, the known catalog), typed against what they describe (`keyof Customer`) — not literals inside the test body, and not a table that a `for` loop turns into tests.
+- A test that needs a product names it from `test-data/products.ts` (`products.backpack`); the catalog test is the one that pins that data against the live page.
+- Sorting tests check the WHOLE list against the known order from `test-data/products.ts` (`sortedNames`, `sortedPrices`), after proving the list is not yet in the target order.
 - Known bugs: `test.fail()` + one-line comment linking the bug report in README (`// Bug: README.md#bug-N`).
-- Test titles: `<Area>: <what is checked> [when <condition>]`, e.g. `Cart: removing an item updates the badge`.
+- One case = one explicit `test(...)` block: no `for` loop that generates tests, no `test.step` over cases. Test titles: `<Area>: <what is checked> [when <condition>]`, e.g. `Cart: removing an item updates the badge`.
 - Comments: one line of *why* at most.
 
 ## Shell notes for the agent (zsh)
@@ -70,9 +69,10 @@ AI_WORKLOG.md                 agent instructions, key prompts, agent mistakes
 
 ## Testing practice
 Details live in `.claude/` (rules load automatically for matching files; the skill and the agent are invoked by name).
-- **Oracle first.** Know where each expected result comes from (docs, sibling behaviour, the brief). No source → it is a question, not a bug and not an assertion.
+- **Oracle first.** Know where each expected result comes from (docs, sibling behaviour, a stated requirement). No source → it is a question, not a bug and not an assertion.
 - **Observe before you claim.** A remembered fact is a hypothesis until a live run in this session confirms it; say "unverified" otherwise. Explore with throwaway probes (`bug-hunting` skill), automate afterwards.
 - **A test must be able to fail.** For every new test, break the behaviour (rename a locator, no-op the action, change an expected value) and confirm the test turns red before reporting it done.
+- **Oracles and negative checks:** expected values come from a source, never from the app's own formula (`.claude/rules/oracles.md`); a rejection is proved by its effect and a test starts from the state its report names (`.claude/rules/negative-tests.md`); docs are re-verified against code after every change (`.claude/rules/docs-match-code.md`).
 - **Read data the way a tester does** — check that states can coexist (`.claude/rules/data-consistency.md`) before judging the thing under test.
 - **One failure is not a bug.** Re-run, rule out order, time and data; stop after ~3 attempts without progress and report what blocked you (`.claude/rules/bug-reports.md`).
 - **A known bug** gets a report in README, a `test.fail()` test with a `// Bug: README.md#bug-N` link, and the marker is called only after the preconditions.

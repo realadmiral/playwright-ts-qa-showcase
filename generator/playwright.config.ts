@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
 import { requireEnv } from '../test-data/env'
 
-// Runs the generated drafts only; kept apart so the main config keeps exactly two projects (ui, api).
+// Runs the generated drafts only; kept apart so the main config keeps its two projects (ui, api).
 if (existsSync('.env')) process.loadEnvFile('.env')
 
 export default defineConfig({

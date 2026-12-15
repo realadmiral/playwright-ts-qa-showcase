@@ -1,6 +1,5 @@
 import { Locator, Page } from '@playwright/test'
 import { Customer } from '@data/checkout'
-import { uiRoutes } from '@data/routes'
 
 export class CheckoutInfoPage {
     readonly firstNameInput: Locator
@@ -15,10 +14,6 @@ export class CheckoutInfoPage {
         this.postalCodeInput = page.getByTestId('postalCode')
         this.continueButton = page.getByTestId('continue')
         this.error = page.getByTestId('error')
-    }
-
-    async open(): Promise<void> {
-        await this.page.goto(uiRoutes.checkoutInfo)
     }
 
     async fill(customer: Customer): Promise<void> {

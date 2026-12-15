@@ -1,5 +1,5 @@
 import { test, expect, loggedOut } from '@fixtures/ui'
-import { rejectedLogins, users } from '@data/users'
+import { users } from '@data/users'
 import { loginErrors, pageTitles } from '@data/messages'
 import { uiUrls } from '@data/routes'
 
@@ -13,15 +13,25 @@ test.describe('logged out', () => {
         await expect(inventoryPage.header.title).toHaveText(pageTitles.inventory)
     })
 
-    test('Login: rejected credentials show the matching error and keep the user on the login page', async ({ loginPage }) => {
-        for (const { case: name, user, error } of rejectedLogins) {
-            await test.step(name, async () => {
-                await loginPage.loginAs(user)
+    test('Login: a locked-out user is rejected with its error and stays on the login page', async ({ loginPage }) => {
+        await loginPage.loginAs(users.lockedOut)
 
-                await expect(loginPage.error).toHaveText(error)
-                await expect(loginPage.loginButton).toBeVisible()
-            })
-        }
+        await expect(loginPage.error).toHaveText(loginErrors.lockedOut)
+        await expect(loginPage.loginButton).toBeVisible()
+    })
+
+    test('Login: a wrong password is rejected with its error and stays on the login page', async ({ loginPage }) => {
+        await loginPage.loginAs(users.wrongPassword)
+
+        await expect(loginPage.error).toHaveText(loginErrors.wrongCredentials)
+        await expect(loginPage.loginButton).toBeVisible()
+    })
+
+    test('Login: an empty username is rejected with its error and stays on the login page', async ({ loginPage }) => {
+        await loginPage.loginAs(users.noUsername)
+
+        await expect(loginPage.error).toHaveText(loginErrors.usernameRequired)
+        await expect(loginPage.loginButton).toBeVisible()
     })
 
     test('Login: opening the catalog without a session shows an access error', async ({ inventoryPage, loginPage }) => {

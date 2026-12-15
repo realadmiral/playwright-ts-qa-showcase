@@ -35,6 +35,13 @@ export class CartPage {
         await this.item(name).getByRole('button', { name: 'Remove' }).click()
     }
 
+    /** Clicks where Checkout is, like a user would, even if the button is disabled (a plain click() would wait for it to become enabled). */
+    async tryCheckout(): Promise<void> {
+        const box = await this.checkoutButton.boundingBox()
+        if (!box) throw new Error('The Checkout button has no position on the page')
+        await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    }
+
     async checkout(): Promise<void> {
         await this.checkoutButton.click()
     }

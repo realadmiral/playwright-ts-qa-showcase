@@ -1,5 +1,4 @@
 import { requireEnv } from './env'
-import { loginErrors } from './messages'
 
 export type User = { username: string; password: string }
 
@@ -12,10 +11,3 @@ export const users = {
     wrongPassword: { username: requireEnv('SAUCE_USERNAME'), password: 'wrong_password' },
     noUsername: { username: '', password },
 } satisfies Record<string, User>
-
-/** Credentials the app must reject and the error each one gets. */
-export const rejectedLogins = [
-    { case: 'locked-out user', user: users.lockedOut, error: loginErrors.lockedOut },
-    { case: 'wrong password', user: users.wrongPassword, error: loginErrors.wrongCredentials },
-    { case: 'empty username', user: users.noUsername, error: loginErrors.usernameRequired },
-]

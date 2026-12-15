@@ -18,13 +18,13 @@ Applies to new and changed code. Selectors have their own rule (`selectors.md`) 
 
 ## Tests
 - A test reads top to bottom as a scenario: precondition → action → assertion.
-- **One test = one behaviour.** Parametrise (`for` over a data table) only when the data differs and the steps and assertions are identical.
+- **One test = one behaviour, one case = one explicit test.** Write each case out; no `for` loop that generates tests and no `test.step` over cases.
 - **No logic in a test body** — no `if` on page state, no `try/catch` that swallows a failure, no expected value computed with the same logic as the app. A branch means the test verifies different things on different runs.
 - **Isolated** — a test gets its own data from fixtures and passes alone, in any order, in parallel.
 - **Soft vs hard `expect`** — `expect.soft` for independent value checks whose failure still lets the next steps run; hard `expect` for state the rest of the test builds on, and wherever a hard check right after would stop the test anyway.
 - **Preconditions in the test, not in `beforeEach`**; readiness waits live in the Page Object.
-- **Tables of expected values** (field → error) live in `test-data/`, typed against the data they describe.
-- **Data only where it is the subject** — a test of behaviour that does not depend on particular products takes them from the page.
+- **Expected values** are named constants in `test-data/`, typed against the data they describe — used by explicit tests, not looped.
+- **Known data for expectations** — tests name the products they use (`products.backpack`); the catalog test is the one that checks that data against the live page.
 
 ## Structure (Page Objects)
 - One Page Object per page, shared UI (the header) in `pages/components/`; composition over inheritance.

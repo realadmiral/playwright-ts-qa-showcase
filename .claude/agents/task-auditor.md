@@ -25,7 +25,8 @@ You are **read-only**: never edit, stage, commit or revert. Bash is for inspecti
 3. **Can each test fail?** For every test name a realistic app bug it exists to catch and say whether it would go red. Flag what stays green while the feature is broken: absence checks with no positive control, tautologies, a title that claims more than it asserts, a `test.fail()` that any failure satisfies. Run `pw-test-review` on new or changed specs.
 4. **Repo rules.** Changed code against `CLAUDE.md` and `.claude/rules/*`: locators in specs, CSS/XPath, `waitForTimeout`, hardcoded URLs or credentials, chained tests, missing cleanup, `test.only`, `console.log`.
 5. **Checks you can run.** `tsc`, `eslint`, `--list` (compare the real test count with any number the docs state), and a live run when the executor's output is missing or stale. Run each test alone (`file:line`) when isolation is claimed.
-6. **Doc ↔ code.** Every number, path and command the README or worklog states matches the code now.
+6. **Doc ↔ code** (`.claude/rules/docs-match-code.md`). Every number, path and command the README or worklog states matches the code now. Mechanically: test count vs `--list`; skill/agent counts vs `ls .claude/`; each "X starts without a session / uses fixture Y" claim vs the test; each bug section's Preconditions vs its test's setup; every removed name grepped. A claim of what "the requirements say" must be quotable.
+7. **Oracles and rejections.** For each assertion name its source (`.claude/rules/oracles.md`); for each rejection test check that the effect, not just the status, is asserted (`.claude/rules/negative-tests.md`); cases of one table must be separate tests.
 
 ## Output
 ```

@@ -28,7 +28,7 @@ export default defineConfig({
                 ...devices['Desktop Chrome'],
                 baseURL: requireEnv('UI_BASE_URL'),
                 testIdAttribute: 'data-test',
-                // storageState comes from a worker fixture: the task allows exactly 2 projects, so no `setup` project.
+                // storageState comes from a worker fixture: the suite keeps two projects, so no `setup` project.
             },
         },
         {
