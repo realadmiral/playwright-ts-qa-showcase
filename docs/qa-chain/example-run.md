@@ -27,7 +27,7 @@ Five scenarios, each done twice with the same result.
 | Case | Priority | Human's decision |
 |---|---|---|
 | One of two products removed → the order contains only the other one | high: a customer could order a product they removed | automate, and check the item total too |
-| The last product removed → checkout does not open | medium | by hand; bug 1 already has a test |
+| The last product removed → checkout does not open | medium | by hand; the bug 1 test covers only a cart that was never filled |
 
 ## 5. Bugs
 **STOP 3:** nothing new to report. The second path was added to the bug 1 report.

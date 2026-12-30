@@ -58,7 +58,7 @@ What keeps it honest:
 - **Weak checks are refused by code:** no `toBeTruthy`, `test.skip`, fixed waits or raw locators; then `tsc`, ESLint and a real run.
 - **A green test is not enough.** Each of the four generated tests was also run with its feature broken on purpose, and failed as it should.
 
-The result is a draft for a human to review, outside the main suite. Try it for free, without a model call:
+The result is a draft for a human to review, outside the main suite. Try it for free, without a model call (the second command needs Node 22.18+):
 
 ```bash
 npm run test:generated                                                                      # run the four generated tests
@@ -102,7 +102,7 @@ Or start in the middle:
 | proof that a test can fail | `/qa-chain from proof tests/ui/checkout.spec.ts` |
 | a manual check | `/qa-chain from manual docs/qa-chain/requirement.md` |
 
-The [requirement](docs/qa-chain/requirement.md) has gaps on purpose. The first result is a table of what is already covered and a list of questions; the chain then waits for your answers. Claude Code asks before it runs commands or changes files, and you can end at any stop.
+The [requirement](docs/qa-chain/requirement.md) has gaps on purpose. The first result is a table of what is already covered and a list of questions; the chain then waits for your answers. By default Claude Code asks before it runs commands or changes files, and you can end at any stop.
 
 **State on 2026-12-30:** run once from start to end, on a small requirement, with a human deciding at every stop. An earlier trial on the longer requirement reached the draft cases and found [bug 7](#bug-7); its generator call ended with an error, so that test was written by hand.
 

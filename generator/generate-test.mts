@@ -399,7 +399,7 @@ async function runAll(o: Options): Promise<number> {
             else todo.push(c)
         } catch (e) { rows.push({ name, status: `error: ${(e as Error).message}` }) }
     }
-    console.log(`${cases.length} case(s): ${todo.length} to generate, ${cases.length - todo.length} skipped or invalid (each generation is a paid model call)`)
+    console.log(`${cases.length} case(s): ${todo.length} to generate, ${cases.length - todo.length} skipped or invalid (each generation is a model call)`)
     const verdict: Record<number, string> = { 0: 'ok', 1: 'failed', 2: 'error', 3: 'blocked (needs Page Object changes)' }
     for (const c of todo) {
         console.log(`\n=== ${basename(c)}`)
