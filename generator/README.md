@@ -1,6 +1,6 @@
 # Test generator
 
-Turns a plain-text test case into a Playwright test that uses this repository's Page Objects, fixtures and test data. The result is a **draft** for a human to review. It never joins the main suite and CI does not run it, but CI still type-checks and lints the folder: a draft that stopped at **BLOCKED** calls Page Object members that do not exist yet, so add them or delete the draft before pushing.
+Turns a plain-text test case into a Playwright test that uses this repository's Page Objects, fixtures and test data. The result is a **draft** for a human to review. It never joins the main suite; CI type-checks and lints the folder and runs the generated tests as a separate step. A draft that stopped at **BLOCKED** calls Page Object members that do not exist yet, so add them or delete the draft before pushing.
 
 ## Quick use
 

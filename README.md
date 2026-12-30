@@ -147,7 +147,7 @@ Other commands:
 | `npm run test:ui` / `npm run test:api` | only one of the two projects |
 | `npx playwright test -g "PUT replaces"` | one test, found by part of its title |
 | `npm run typecheck` / `npm run lint` | TypeScript check / ESLint |
-| `npm run test:generated` | the four generated tests (own config, not part of CI) |
+| `npm run test:generated` | the four generated tests (own config, a separate CI step) |
 
 Generating new tests needs the `claude` CLI and Node 22.18+; see [`generator/README.md`](generator/README.md). The `.env` file is loaded with Node's built-in `process.loadEnvFile`, no extra dependency.
 
@@ -217,7 +217,7 @@ generator/             test case → Playwright test (own config, outside the ma
 **UI**
 - *Browsers and devices:* Chromium only; this project aims at functional coverage, not a browser matrix.
 - *Other accounts* (`problem_user`, `performance_glitch_user`, `error_user`, `visual_user`), visual comparison, accessibility and performance: outside the scope of this project (login, catalog, sorting, cart, checkout).
-- *Menu and secondary controls:* "Reset App State" (exercised only by a generator example, outside the main suite and CI), "About", "Dynamic Catalog" (link `#`), "Cancel" and "Continue Shopping" buttons, "Generate PDF order", product detail pages, social links. They don't carry the five flows this project covers.
+- *Menu and secondary controls:* "Reset App State" (exercised only by a generator example, outside the main suite, run as a separate CI step), "About", "Dynamic Catalog" (link `#`), "Cancel" and "Continue Shopping" buttons, "Generate PDF order", product detail pages, social links. They don't carry the five flows this project covers.
 - *Cart edge cases:* removing an item straight from the catalog grid (removal is covered in the cart).
 - *Checkout field limits and formats* (very long text, special characters, postal code format): the app documents no rules, so there is no source of truth to assert against.
 - *Tax rule beyond the two recorded carts* (see Design decisions): the app documents none, so only those carts are asserted.
@@ -225,7 +225,7 @@ generator/             test case → Playwright test (own config, outside the ma
 **API**
 - *Token lifetime / expiry:* the docs state none, and waiting for an expiry would make the suite slow and flaky on a shared sandbox.
 - *Field validation of `PUT` and `PATCH`* and *concurrent changes* to one booking: the API validates almost nothing on create (see the bugs below), so these would repeat the same finding rather than add a new one.
-- *`GET /booking` filtering and pagination* (filtering by name is exercised only by a generator example, outside the main suite and CI), XML responses (`Accept: application/xml` works), `GET /ping`, load testing.
+- *`GET /booking` filtering and pagination* (filtering by name is exercised only by a generator example, outside the main suite, run as a separate CI step), XML responses (`Accept: application/xml` works), `GET /ping`, load testing.
 - *The validation gaps listed under "Found but not automated":* one more `test.fail()` each would only repeat the "no input validation" finding.
 
 ## Known bugs
@@ -377,7 +377,7 @@ Test: `Cart: the cart is empty after logging out and logging in again`.
 
 ## CI
 
-`.github/workflows/tests.yml` runs on every push (and manually via `workflow_dispatch`): `npm ci` → type check → lint → install Chromium → `npx playwright test` (both projects) → upload artifacts. The HTML report (`playwright-report`, 14 days) is uploaded on every run, traces of failed tests (`test-results`, 7 days) only on failure. In CI tests are retried twice and `test.only` fails the run.
+`.github/workflows/tests.yml` runs on every push (and manually via `workflow_dispatch`): `npm ci` → type check → lint → install Chromium → `npx playwright test` (both projects) → `npm run test:generated` → upload artifacts. The HTML report (`playwright-report`, 14 days) is uploaded on every run, traces of failed tests (`test-results`, 7 days) only on failure. In CI tests are retried twice and `test.only` fails the run.
 
 The "Create .env" step copies `.env.example` and overrides any variable that is set as a repository secret, so a fork without secrets still runs on the public demo values.
 
