@@ -25,4 +25,4 @@ _none_
 ## Not verifiable by DOM or data
 _none_
 
-_Written by the generator. What was fixed by hand, and why, goes into `notes.md` (and `manual-changes.diff`) written by a human._
+_Written by the generator. What was fixed by hand, and why, goes into `notes.md` (and `manual-changes.diff`)._

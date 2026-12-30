@@ -1,4 +1,4 @@
-// Generated from generator/test-cases/booking-search.md — draft, reviewed by a human before use
+// Generated from generator/test-cases/booking-search.md — draft, review it before use
 import { test, expect } from '@fixtures/api'
 
 test('Booking search: searching by first and last name finds the booking just created', async ({ bookingApi, createdBooking }) => {

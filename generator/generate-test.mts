@@ -1,6 +1,7 @@
 /**
  * Test-case → Playwright test pipeline.
  *   node generator/generate-test.mts <test-case.md> [--force] [--repair N] [--model M] [--no-ground] [--no-run]
+ *   node generator/generate-test.mts <test-case.md> --check   (only show how the case is read: free, no model call)
  *   node generator/generate-test.mts --all [same flags]   (every case in generator/test-cases/ that has no output yet)
  * Stages: parse the case → ground UI locators on the live page → ask Claude (headless, no tools) for a spec
  * → static guards → tsc / eslint / run → at most N guarded repair rounds → report.
@@ -49,7 +50,7 @@ You cannot run anything; you only see the sources in the prompt. Rules:
 4. Assert EVERY item of "Expected" with an exact value (reuse test-data messages when one matches, otherwise the literal from the case). Web-first assertions only. Forbidden: waitForTimeout, networkidle, force: true, toBeTruthy/toBeFalsy/toBeDefined/not.toBeNull, test.skip/fixme/fail, hardcoded URLs or credentials (use fixtures and test-data).
 5. One test = one behaviour; title "<Area>: <behaviour>". Use expect.soft only for independent value checks nothing later depends on.
 6. API cases: create data only through the bookingApi / createdBooking fixtures (they clean up); assert status AND body where the API defines a body.
-7. First line of the file: "// Generated from <case path> — draft, reviewed by a human before use".
+7. First line of the file: "// Generated from <case path> — draft, review it before use".
 8. Do not invent application behaviour. Ambiguity or a choice you made → assumptions. If the LIVE ELEMENTS list contradicts the Expected result (no such element, different text), say so in expectation_conflict (empty string otherwise) instead of changing the expectation. Steps that need a visual judgement → unverifiable_steps.
 Return only the structured result.`
 
@@ -73,8 +74,15 @@ export function parseTestCase(text: string): TestCase {
         if (section === 'meta') {
             const m = /^([A-Za-z ]+):\s*(.*)$/.exec(line)
             if (m) meta[m[1].trim().toLowerCase()] = m[2].trim()
-        } else if (section === 'steps') steps.push(line.replace(/^\d+[.)]\s*/, ''))
-        else expected.push(line.replace(/^[-*]\s*/, ''))
+        } else if (section === 'steps') {
+            if (!/^\d+[.)]\s/.test(line)) throw new Error(`Every line under "Steps:" must be a numbered step, got: "${line}"`)
+            steps.push(line.replace(/^\d+[.)]\s*/, ''))
+        } else {
+            const item = line.replace(/^[-*]\s*/, '')
+            // Review notes would silently become checks the test has to make.
+            if (/^\W*(source|priority|suggestion|advice|note)\b[^:]*:/i.test(item)) throw new Error(`Review notes go above "Steps:", not under "Expected:": "${line}"`)
+            expected.push(item)
+        }
     }
     const type = (meta.type ?? '').toUpperCase()
     if (type !== 'UI' && type !== 'API') throw new Error('Test case needs "Type: UI" or "Type: API"')
@@ -181,7 +189,7 @@ function buildPrompt(tc: TestCase, casePath: string, grounding: string, extra = 
 
 function askClaude(prompt: string, model: string | undefined): { gen: Generation; cost: number } {
     const dir = mkdtempSync(join(tmpdir(), 'gen-'))
-    const args = ['-p', prompt, '--tools', '', '--system-prompt', SYSTEM_PROMPT, '--output-format', 'json', '--json-schema', JSON.stringify(SCHEMA), '--no-session-persistence', '--max-budget-usd', '1']
+    const args = ['-p', prompt, '--tools', '', '--system-prompt', SYSTEM_PROMPT, '--output-format', 'json', '--json-schema', JSON.stringify(SCHEMA), '--no-session-persistence']
     if (model) args.push('--model', model)
     // Run from an empty directory so no project memory or hooks are loaded: everything the model sees is in the prompt.
     const res = spawnSync('claude', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 600_000, maxBuffer: 50 * 1024 * 1024 })
@@ -189,9 +197,9 @@ function askClaude(prompt: string, model: string | undefined): { gen: Generation
         const missing = (res.error as NodeJS.ErrnoException).code === 'ENOENT'
         throw new Error(missing ? 'The `claude` CLI was not found on PATH' : `claude failed to run: ${res.error.message}`)
     }
-    let out: { is_error?: boolean; result?: string; structured_output?: Generation | null; total_cost_usd?: number }
+    let out: { is_error?: boolean; subtype?: string; errors?: string[]; result?: string; structured_output?: Generation | null; total_cost_usd?: number }
     try { out = JSON.parse(res.stdout) } catch { throw new Error(`claude did not return JSON (exit ${res.status}): ${(res.stderr || res.stdout).slice(0, 300)}`) }
-    if (out.is_error) throw new Error(`claude reported an error: ${String(out.result).slice(0, 300)}`)
+    if (out.is_error) throw new Error(`claude reported an error: ${(out.result || out.errors?.join('; ') || out.subtype || 'no details').slice(0, 300)} (cost $${(out.total_cost_usd ?? 0).toFixed(2)})`)
     if (!out.structured_output?.code) throw new Error('claude returned no structured result (empty or non-conforming answer)')
     return { gen: out.structured_output, cost: out.total_cost_usd ?? 0 }
 }
@@ -253,7 +261,7 @@ function arg(argv: string[], flag: string): string | undefined {
 
 type Options = { force: boolean; maxRepair: number; model: string | undefined; run: boolean; ground: boolean }
 
-const USAGE = 'Usage: node generator/generate-test.mts <test-case.md> | --all  [--force] [--repair N] [--model M] [--no-ground] [--no-run]'
+const USAGE = 'Usage: node generator/generate-test.mts <test-case.md> [--check] | --all  [--force] [--repair N] [--model M] [--no-ground] [--no-run]'
 
 function slugOf(casePath: string): string {
     return basename(casePath, '.md').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'case'
@@ -283,7 +291,7 @@ function writeRunReport(caseDir: string, r: RunInfo): void {
         '', '## Expectation conflict reported by the model', r.gen.expectation_conflict || '_none_',
         '', '## Assumptions', list(r.gen.assumptions),
         '', '## Not verifiable by DOM or data', list(r.gen.unverifiable_steps),
-        '', '_Written by the generator. What was fixed by hand, and why, goes into `notes.md` (and `manual-changes.diff`) written by a human._',
+        '', '_Written by the generator. What was fixed by hand, and why, goes into `notes.md` (and `manual-changes.diff`)._',
     ].join('\n')
     writeFileSync(join(caseDir, 'run.md'), `${text}\n`)
 }
@@ -408,6 +416,13 @@ async function main(argv: string[]): Promise<number> {
     const casePath = argv.find((a) => !a.startsWith('--') && a.endsWith('.md'))
     const all = argv.includes('--all')
     if (all === Boolean(casePath)) { console.error(USAGE); return 2 } // exactly one of: a case file, --all
+    if (argv.includes('--check')) {
+        if (!casePath) { console.error('--check needs one test case file'); return 2 }
+        const tc = parseTestCase(readFileSync(resolve(casePath), 'utf8'))
+        for (const w of vagueWarnings(tc)) console.warn(`warning: ${w}`)
+        console.log(JSON.stringify(tc, null, 2))
+        return 0
+    }
     if (existsSync(join(ROOT, '.env'))) process.loadEnvFile(join(ROOT, '.env'))
     const maxRepair = Number(arg(argv, '--repair') ?? '1')
     if (!Number.isInteger(maxRepair) || maxRepair < 0) { console.error('--repair needs a whole number >= 0'); return 2 }

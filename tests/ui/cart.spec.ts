@@ -3,6 +3,7 @@ import { priceLabel } from '@data/money'
 import { pageTitles } from '@data/messages'
 import { products } from '@data/products'
 import { uiUrls } from '@data/routes'
+import { users } from '@data/users'
 
 test('Cart: an added product is listed with its catalog price', async ({ inventoryPage, cartPage }) => {
     const product = products.backpack
@@ -44,4 +45,25 @@ test('Cart: an empty cart cannot proceed to checkout', async ({ cartPage }) => {
 
     await expect(cartPage.page).toHaveURL(uiUrls.cart)
     await expect(cartPage.header.title).toHaveText(pageTitles.cart)
+})
+
+// Bug: README.md#bug-7
+test('Cart: the cart is empty after logging out and logging in again', async ({ inventoryPage, loginPage, cartPage }) => {
+    await inventoryPage.openCatalog()
+    await inventoryPage.addToCart(products.backpack.name)
+    await expect(inventoryPage.header.cartBadge).toHaveText('1')
+    await inventoryPage.header.logout()
+    await expect(loginPage.loginButton).toBeVisible()
+    await loginPage.login(users.standard)
+    await expect(inventoryPage.page).toHaveURL(uiUrls.inventory)
+    await expect(inventoryPage.list).toBeVisible()
+    await inventoryPage.header.openCart()
+    // The catalog and the cart share the item locator: wait for the cart page before counting.
+    await expect(cartPage.header.title).toHaveText(pageTitles.cart)
+    await expect(cartPage.checkoutButton).toBeVisible()
+    // Marked only after the preconditions: a failed logout or login must fail for real.
+    test.fail()
+
+    await expect(cartPage.items).toHaveCount(0)
+    await expect(cartPage.header.cartBadge).toBeHidden()
 })

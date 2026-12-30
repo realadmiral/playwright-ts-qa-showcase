@@ -1,4 +1,4 @@
-// Generated from generator/test-cases/empty-password.md — draft, reviewed by a human before use
+// Generated from generator/test-cases/empty-password.md — draft, review it before use
 import { test, expect, loggedOut } from '@fixtures/ui'
 import { users } from '@data/users'
 import { loginErrors } from '@data/messages'

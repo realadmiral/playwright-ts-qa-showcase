@@ -21,7 +21,7 @@ export class HeaderComponent {
         await this.cartLink.click()
     }
 
-    /** Public only for the bonus example generator/examples/reset-app-state; otherwise reached through logout(). */
+    /** Public only for the generator example generator/examples/reset-app-state; otherwise reached through logout(). */
     async openMenu(): Promise<void> {
         await this.menuButton.click()
     }
@@ -31,7 +31,7 @@ export class HeaderComponent {
         await this.logoutLink.click()
     }
 
-    /** The menu must already be open. Used only by the bonus example generator/examples/reset-app-state (together with `resetLink`). */
+    /** The menu must already be open. Used only by the generator example generator/examples/reset-app-state (together with `resetLink`). */
     async resetAppState(): Promise<void> {
         await this.resetLink.click()
     }

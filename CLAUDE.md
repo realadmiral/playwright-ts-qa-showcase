@@ -17,7 +17,7 @@ Result is a public GitHub repo; reviewers judge both the code and how the human 
 ## Structure
 ```
 .github/workflows/tests.yml   CI: on push, both projects, HTML report uploaded as artifact
-generator/                    bonus: test case → Playwright test pipeline (own config, outside the main suite)
+generator/                    test case → Playwright test pipeline (own config, outside the main suite)
 playwright.config.ts          projects: `ui`, `api`
 pages/                        Page Objects (one class per page/component, no assertions on business rules)
 fixtures/                     custom fixtures (POM instances, authenticated context, API client)
@@ -74,6 +74,7 @@ Details live in `.claude/` (rules load automatically for matching files; the ski
 - **A test must be able to fail.** For every new test, break the behaviour (rename a locator, no-op the action, change an expected value) and confirm the test turns red before reporting it done.
 - **Oracles and negative checks:** expected values come from a source, never from the app's own formula (`.claude/rules/oracles.md`); a rejection is proved by its effect and a test starts from the state its report names (`.claude/rules/negative-tests.md`); docs are re-verified against code after every change (`.claude/rules/docs-match-code.md`).
 - **Read data the way a tester does** — check that states can coexist (`.claude/rules/data-consistency.md`) before judging the thing under test.
+- **Never weaken a test to get it green.** If the app contradicts the approved case, don't loosen, skip or delete the check: leave it red and report a possible bug. `test.fail()` only after the human confirms it.
 - **One failure is not a bug.** Re-run, rule out order, time and data; stop after ~3 attempts without progress and report what blocked you (`.claude/rules/bug-reports.md`).
 - **A known bug** gets a report in README, a `test.fail()` test with a `// Bug: README.md#bug-N` link, and the marker is called only after the preconditions.
 - **Review:** `pw-test-review` skill for spec anti-patterns; `task-auditor` agent for an independent audit of a finished task (give it the original request verbatim and the approved decisions).

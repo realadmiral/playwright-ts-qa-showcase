@@ -24,4 +24,4 @@ _none_
 ## Not verifiable by DOM or data
 - The error and post-click state are not in the LIVE ELEMENTS list (only the default logged-out state was observed), so the error element data-test="error" appearing after submit is unverified.
 
-_Written by the generator. What was fixed by hand, and why, goes into `notes.md` (and `manual-changes.diff`) written by a human._
+_Written by the generator. What was fixed by hand, and why, goes into `notes.md` (and `manual-changes.diff`)._

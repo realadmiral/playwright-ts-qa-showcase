@@ -1,4 +1,4 @@
-// Generated from generator/test-cases/cart-survives-reload.md — draft, reviewed by a human before use
+// Generated from generator/test-cases/cart-survives-reload.md — draft, review it before use
 import { test, expect } from '@fixtures/ui'
 import { products } from '@data/products'
 

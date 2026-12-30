@@ -30,6 +30,8 @@ Probe with throwaway scripts or the browser, not with tests. Probe safely:
 | **Rejection ⇒ nothing stored** | After every rejected request, look for what it may still have created (search by a unique name) — and check the search finds a record that *was* created |
 | **Wording of status** | The right status code and a useful message — not a 500 for bad input, not a 200 for a failure |
 
+Go beyond the requirement: about a third of the checks try what no rule describes. Without an oracle the finding is a question, not a bug.
+
 ## 4. Design the check, not just the step
 - **Equivalence + boundaries:** one value per class, plus the edges of each limit.
 - **Decision table** when the result depends on a combination of conditions; **state transitions** when an entity has statuses (also the transitions that must be impossible).

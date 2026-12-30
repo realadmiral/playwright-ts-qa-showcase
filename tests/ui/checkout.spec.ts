@@ -1,5 +1,5 @@
 import { test, expect } from '@fixtures/ui'
-import { blankCustomer, customer, observedCart, spacesCustomer } from '@data/checkout'
+import { blankCustomer, customer, observedBackpackCart, observedCart, spacesCustomer } from '@data/checkout'
 import { checkoutComplete, checkoutErrors } from '@data/messages'
 import { priceLabel } from '@data/money'
 import { products } from '@data/products'
@@ -17,6 +17,25 @@ test('Checkout: the summary of a known cart shows the recorded item total, tax a
     await expect.soft(checkoutOverviewPage.subtotal).toHaveText(observedCart.subtotal)
     await expect.soft(checkoutOverviewPage.tax).toHaveText(observedCart.tax)
     await expect.soft(checkoutOverviewPage.total).toHaveText(observedCart.total)
+})
+
+test('Checkout: the order contains only the remaining product when the other one is removed from the cart', async ({ inventoryPage, cartPage, checkoutInfoPage, checkoutOverviewPage }) => {
+    const [kept, removed] = [products.backpack, products.bikeLight]
+    await inventoryPage.openCatalog()
+    await inventoryPage.addToCart(kept.name)
+    await inventoryPage.addToCart(removed.name)
+    await inventoryPage.header.openCart()
+    await expect(cartPage.itemNames).toHaveText([kept.name, removed.name])
+
+    await cartPage.remove(removed.name)
+    await expect(cartPage.itemNames).toHaveText([kept.name])
+    await cartPage.checkout()
+    await checkoutInfoPage.submit(customer)
+
+    await expect(checkoutOverviewPage.itemNames).toHaveText([kept.name])
+    await expect.soft(checkoutOverviewPage.subtotal).toHaveText(observedBackpackCart.subtotal)
+    await expect.soft(checkoutOverviewPage.tax).toHaveText(observedBackpackCart.tax)
+    await expect.soft(checkoutOverviewPage.total).toHaveText(observedBackpackCart.total)
 })
 
 test('Checkout: finishing the order shows the confirmation', async ({ seedCart, cartPage, checkoutInfoPage, checkoutOverviewPage, checkoutCompletePage }) => {

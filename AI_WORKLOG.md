@@ -1,9 +1,9 @@
 # AI Worklog
 
-How this repo was built with an AI agent (Claude Code): the agent proposes, the human reviews each step. Everything below was done step by step — each step was shown, discussed and only then written.
+How this repo was built with an AI agent (Claude Code): the agent proposes, the human reviews each step. Everything up to 2026-12-15 was done step by step — each step was shown, discussed and only then written.
 
 ## Agent instructions
-See [CLAUDE.md](CLAUDE.md) — working agreement, code rules, "Testing practice", definition of done. Detailed rules, two skills, one agent and a lint hook live in `.claude/` (overview in the README, section "Working with the AI agent").
+See [CLAUDE.md](CLAUDE.md) — working agreement, code rules, "Testing practice", definition of done. Detailed rules, three skills, one agent and a lint hook live in `.claude/` (overview in the README, section "Working with the AI agent").
 
 ## Key prompts
 
@@ -174,3 +174,18 @@ A reviewer's notes were re-checked against the code (all seven points held), the
 - **Docs.** `200` on create and `201` on delete are what `/apidoc` documents (read from `api_data.js`), so they left the defect list; "exactly two projects" is no longer presented as a quoted requirement; skill count, unused `InventoryPage.itemPrice` and the logout claim fixed.
 - **Agent mistake worth keeping:** the first mutation run used `rg -E`, which means "encoding" in ripgrep, so it printed nothing and looked like a pass; caught because an empty result was not expected.
 - **Compared with an independent fix.** The same seven points were given, without any of the above, to a fresh agent; a second agent judged both results blind. The final state takes from each: written-out expected lists and a literal-only summary (independent run), the "nothing stored" check placed before `test.fail()` with a positive control, the control in the bug 2 test and explicit tests instead of loops (this run), and drops the page-versus-page invariants test and the unrequested rewrites of the bug 4 test.
+
+## A QA agent that was built, measured and removed (2026-12-28 to 2026-12-30)
+A separate agent (four subagents, two skills, scripts that check their output), directed by the human and written mostly by Claude, took a requirement through analysis, testing by hand, writing a test and proving it. It was tried in this repository and never published here.
+- **Compared with plain Claude Code** on another, larger project, with the expected answers written down before each run. Testing by hand: one draw and one loss, slower and more expensive both times. Proving that tests catch bugs: 6 of 6 for both, at a similar time and a slightly higher price. In testing by hand both sides had the same written product rules; in the proof, the same cases and tests.
+- **Limits of the comparison:** one run per task and side, the expected answers were written by Claude, and in the lost one the model versions may have differed. The reports are private, so a reader cannot check these numbers.
+- **The human's decision:** the extra machinery did not pay for itself, so it was removed.
+- **What stayed here:** a human approves the cases (`qa-chain` skill), and a test is proved by breaking the feature (`pw-test-review` skill), partly as well as completely. The expected answers for 2 of the 6 tests had been checked only with a complete break and were incomplete: a partial one (an extra row, a list only partly restored) showed the gap.
+
+### First trial of the `qa-chain` skill (2026-12-30)
+The skill was written first and tried the same day on a requirement with deliberate gaps ("Removing should work correctly everywhere", "The cart is cleared when the user logs out"). For the trial, Claude answered at the stops instead of the human.
+- **Worked:** the gaps became questions, and the manual check found that the cart survives a logout (8 of 8), now bug 7 in the README.
+- **Did not work:** the generator call ended with an error and no test, so the bug 7 test was written by hand. It was then proved: red without the marker, "expected to fail, but passed" with the bug simulated as fixed.
+- **Found by a review of the skill:** no path for a test that is red because of a confirmed bug, and drafted cases the generator would have misread ("Source: …" taken as an expected result). Both are fixed; the parser now refuses such a case, and `--check` shows how a case is read.
+
+**Second run, the same day,** on one line of that requirement, with the human answering at every stop: it went from the requirement to a generated and proven test, now in the main suite. The record is in [docs/qa-chain/example-run.md](docs/qa-chain/example-run.md).

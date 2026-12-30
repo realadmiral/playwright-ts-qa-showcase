@@ -26,6 +26,16 @@ Report-only: never edit the files you review.
 
 Mentally break the behaviour under test — the discount never applies, the error never shows, the item is never removed. Would the test still pass? If yes, it is green but proves nothing: a C-level finding. A test earns its green only if there is a concrete way for it to go red; name that way in the review when the test is borderline.
 
+## Prove it by breaking (on request, or when a high-priority test looks doubtful)
+
+Reading alone misjudges tests, so run it:
+1. Work in a temporary copy or git worktree, never in the user's checkout.
+2. Break the behaviour, not the test: change the response with `page.route`, or a Page Object or fixture method. Never touch the assertions.
+   Start with the most dangerous bug (money, access, data loss, main path), imitated in full as the user would see it. Apply it after the setup checks and before the action under test.
+3. Run the test and confirm that the page (or response) is really wrong. Red on the right line = catches; green = does not catch; red for another reason, or nothing was really broken = not proven.
+4. Do this for each expected result separately, and try a partial break too (one extra row, only part of the list back), not only a total one.
+5. Delete the copy. Report what was broken, what the page showed and which line failed.
+
 ## Output template
 
 ```
