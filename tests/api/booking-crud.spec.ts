@@ -52,3 +52,16 @@ test('Booking: a deleted booking is no longer found', async ({ bookingApi, creat
     const afterDelete = await bookingApi.get(createdBooking.id)
     expect(afterDelete.status()).toBe(404)
 })
+
+// Generated from generator/examples/booking-search/testcase.md
+test('Booking: search by first and last name finds the created booking', async ({ bookingApi, createdBooking }) => {
+    const { firstname, lastname } = createdBooking.booking
+
+    const response = await bookingApi.search({ firstname, lastname })
+
+    expect(response.status()).toBe(200)
+    expect(await response.json()).toContainEqual({ bookingid: createdBooking.id })
+    // Each name must really filter: a wrong one leaves the booking out.
+    expect(await bookingApi.findIdsByName({ firstname, lastname: `not-${lastname}` })).not.toContain(createdBooking.id)
+    expect(await bookingApi.findIdsByName({ firstname: `not-${firstname}`, lastname })).not.toContain(createdBooking.id)
+})

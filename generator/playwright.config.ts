@@ -7,8 +7,6 @@ if (existsSync('.env')) process.loadEnvFile('.env')
 
 export default defineConfig({
     testDir: './generated',
-    forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 2 : 0,
     reporter: 'list',
     projects: [
         {

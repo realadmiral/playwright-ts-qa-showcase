@@ -30,6 +30,38 @@ test('Cart: removing a product updates the list and the badge', async ({ cartPag
     await expect(cartPage.header.cartBadge).toHaveText('1')
 })
 
+// Generated from generator/examples/cart-survives-reload/testcase.md
+test('Cart: the list and the badge are kept after a page reload', async ({ inventoryPage, cartPage }) => {
+    const product = products.backpack
+    await inventoryPage.openCatalog()
+    await inventoryPage.addToCart(product.name)
+    await inventoryPage.header.openCart()
+    await expect(cartPage.header.title).toHaveText(pageTitles.cart)
+    await expect(cartPage.itemNames).toHaveText([product.name])
+
+    await cartPage.page.reload()
+
+    await expect(cartPage.itemNames).toHaveText([product.name])
+    await expect(cartPage.header.cartBadge).toHaveText('1')
+})
+
+// Generated from generator/examples/reset-app-state/testcase.md
+test('Cart: Reset App State empties the cart', async ({ inventoryPage, cartPage }) => {
+    await inventoryPage.openCatalog()
+    await inventoryPage.addToCart(products.backpack.name)
+    await expect(inventoryPage.header.cartBadge).toHaveText('1')
+
+    await inventoryPage.header.openMenu()
+    await inventoryPage.header.resetAppState()
+
+    await expect(inventoryPage.header.cartBadge).toBeHidden()
+    await inventoryPage.header.openCart()
+    // The catalog and the cart share the item locator: wait for the cart page before counting.
+    await expect(cartPage.header.title).toHaveText(pageTitles.cart)
+    await expect(cartPage.checkoutButton).toBeVisible()
+    await expect(cartPage.items).toHaveCount(0)
+})
+
 // Bug: README.md#bug-1
 // Outcome-based: any fix (disabled button, a message) passes as long as the user stays on the cart.
 test('Cart: an empty cart cannot proceed to checkout', async ({ cartPage }) => {

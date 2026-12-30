@@ -34,6 +34,14 @@ test.describe('logged out', () => {
         await expect(loginPage.loginButton).toBeVisible()
     })
 
+    // Generated from generator/examples/empty-password/testcase.md
+    test('Login: an empty password is rejected with its error and stays on the login page', async ({ loginPage }) => {
+        await loginPage.loginAs(users.noPassword)
+
+        await expect(loginPage.error).toHaveText(loginErrors.passwordRequired)
+        await expect(loginPage.loginButton).toBeVisible()
+    })
+
     test('Login: opening the catalog without a session shows an access error', async ({ inventoryPage, loginPage }) => {
         await inventoryPage.open()
 

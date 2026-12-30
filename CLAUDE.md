@@ -16,7 +16,7 @@ Result is a public GitHub repo; reviewers judge both the code and how the human 
 
 ## Structure
 ```
-.github/workflows/tests.yml   CI: on push, both projects + generated tests, HTML report uploaded as artifact
+.github/workflows/tests.yml   CI: on push, both projects, HTML report uploaded as artifact
 generator/                    test case → Playwright test pipeline (own config, outside the main suite)
 playwright.config.ts          projects: `ui`, `api`
 pages/                        Page Objects (one class per page/component, no assertions on business rules)

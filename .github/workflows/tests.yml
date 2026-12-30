@@ -54,10 +54,6 @@ jobs:
       - name: Run UI and API tests
         run: npx playwright test
 
-      - name: Run generated tests
-        if: ${{ !cancelled() }}
-        run: npm run test:generated
-
       - name: Upload HTML report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

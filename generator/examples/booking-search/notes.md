@@ -14,3 +14,7 @@ _The diff is against the code of that time; routes were moved to `test-data/rout
 **Would it turn red?** Yes (checked on the run-2 file). With the search looking for another name the list is empty and the test fails: `Expected value: {"bookingid": …}` / `Received array: []`.
 
 **Observation:** the two answers differ in test title and in how the response body is typed (here the case wording changed too). An earlier accidental `--force` run on an unchanged case also produced a different file than the first run. Generated text is not reproducible; this is why the first answer is always kept as it was.
+
+**Moved on 2026-12-30:** the test now lives in `tests/api/booking-crud.spec.ts`, so there is no copy in `generator/generated/` and no case in `generator/test-cases/`. Changed: the title follows its neighbours and the response is asserted directly, without a typed variable.
+
+**Strengthened by hand after the move:** the generated test only checked that the created booking is in the response, so it stayed green when the search ignored its filters (checked by breaking it). Two checks were added: a wrong first or last name must leave the booking out. With both filters, only the last name or only the first name ignored, the test now fails.

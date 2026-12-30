@@ -15,3 +15,5 @@
 **Would it turn red?** Yes (checked on the run-2 file). With `resetAppState()` doing nothing the test fails: `Expected: hidden` / `Received: visible` (the badge stays).
 
 **Worth knowing:** an unused `resetAppStateLink` locator had been removed from `HeaderComponent` earlier; the generator asked for it again, with the two methods, and took the real `data-test` from the live page instead of guessing.
+
+**Moved on 2026-12-30:** the test now lives in `tests/ui/cart.spec.ts`, so there is no copy in `generator/generated/` and no case in `generator/test-cases/`. Changed: `open()` became `openCatalog()`, and the test now waits for the cart page before counting items: the catalog and the cart share the item locator, so "0 items" could in theory pass before the cart was rendered. This is a precaution found by reading: with the badge cleared but the product left in the cart, the old and the new version both failed 10 out of 10.

@@ -14,13 +14,15 @@ UI and API tests with CI and bug reports, plus a generator that turns a written 
 | [One full QA run](docs/qa-chain/example-run.md) | from a requirement to a proven test, with the human decisions |
 | [AI_WORKLOG.md](AI_WORKLOG.md) | how the work with the agent went, where it was wrong and how that was caught |
 
-**36 tests:** 22 UI against [saucedemo.com](https://www.saucedemo.com) and 14 API against [restful-booker](https://restful-booker.herokuapp.com/apidoc). Seven of them are known-bug tests marked `test.fail()`: the list shows them as ✘, and that is a healthy run (see [Known bugs](#known-bugs)).
+**40 tests:** 25 UI against [saucedemo.com](https://www.saucedemo.com) and 15 API against [restful-booker](https://restful-booker.herokuapp.com/apidoc). Seven of them are known-bug tests marked `test.fail()`: the list shows them as ✘, and that is a healthy run (see [Known bugs](#known-bugs)).
+
+**AI-generated tests:** five of the 40 started as output of this repository's own script, [`generator/generate-test.mts`](generator/generate-test.mts), which calls Claude Code: login with an empty password, the cart after a reload, Reset App State, booking search by name, and checkout after removing a product. They run with the rest of the suite and in CI; the untouched model answers and run reports are in [`generator/examples/`](generator/examples).
 
 To run it: `npm ci`, copy `.env.example` to `.env`, `npx playwright install chromium`, `npm test`. No accounts or keys are needed; details in [Quick start](#quick-start).
 
 ## From a test case to a proven test
 
-[A plain-text case](generator/test-cases/cart-survives-reload.md) goes in:
+[A plain-text case](generator/examples/cart-survives-reload/testcase.md) goes in:
 
 ```
 Title: The cart keeps its contents after the page is reloaded
@@ -34,7 +36,7 @@ Expected:
 - The cart badge still shows 1
 ```
 
-[A test](generator/generated/cart-survives-reload.ui.spec.ts) that uses this repository's Page Objects comes out:
+[A test](generator/examples/cart-survives-reload/raw.spec.ts) that uses this repository's Page Objects comes out:
 
 ```ts
 test('Cart: contents and badge are kept after the page is reloaded', async ({ inventoryPage, cartPage }) => {
@@ -56,20 +58,19 @@ What keeps it honest:
 - **It may not bend the expected result.** When the app contradicts the case, the run stops and says so ([example](generator/examples/wrong-expectation/notes.md)).
 - **It may not invent page elements.** A missing Page Object member is reported as "blocked" ([example](generator/examples/booking-search/notes.md)).
 - **Weak checks are refused by code:** no `toBeTruthy`, `test.skip`, fixed waits or raw locators; then `tsc`, ESLint and a real run.
-- **A green test is not enough.** Each of the four generated tests was also run with its feature broken on purpose, and failed as it should.
+- **A green test is not enough.** Each generated test in the suite was also run with its feature broken on purpose, and failed as it should.
 
-The result is a draft for a human to review, outside the main suite. Try it for free, without a model call (the second command needs Node 22.18+):
+The result is a draft in `generator/generated/`, outside the main suite until it is moved into `tests/`. See how a case is read, for free and without a model call (needs Node 22.18+):
 
 ```bash
-npm run test:generated                                                                      # run the four generated tests
-node generator/generate-test.mts generator/test-cases/cart-survives-reload.md --check       # see how a case is read
+node generator/generate-test.mts generator/examples/cart-survives-reload/testcase.md --check
 ```
 
 **Try it yourself:** [one case](generator/test-cases/try-it-yourself.md) is left without a test, for you to generate:
 
 ```bash
 npm run generate -- generator/test-cases/try-it-yourself.md     # writes the test and runs it
-npm run test:generated                                           # now five tests
+npm run test:generated                                           # runs the new draft
 ```
 
 To check that your test can fail, comment out its `cartPage.remove(...)` line and run it again: it must turn red.
@@ -134,7 +135,7 @@ Step by step, from an empty machine:
    ```bash
    npm test
    ```
-   A healthy run ends with `36 passed`. The seven known-bug tests show as ✘ in the list but are counted as passed (see [Known bugs](#known-bugs)).
+   A healthy run ends with `40 passed`. The seven known-bug tests show as ✘ in the list but are counted as passed (see [Known bugs](#known-bugs)).
 7. **Open the HTML report** of that run:
    ```bash
    npm run report
@@ -147,7 +148,7 @@ Other commands:
 | `npm run test:ui` / `npm run test:api` | only one of the two projects |
 | `npx playwright test -g "PUT replaces"` | one test, found by part of its title |
 | `npm run typecheck` / `npm run lint` | TypeScript check / ESLint |
-| `npm run test:generated` | the four generated tests (own config, a separate CI step) |
+| `npm run test:generated` | new drafts in `generator/generated/` (own config, not part of CI); ends with "No tests found" until you generate one |
 
 Generating new tests needs the `claude` CLI and Node 22.18+; see [`generator/README.md`](generator/README.md). The `.env` file is loaded with Node's built-in `process.loadEnvFile`, no extra dependency.
 
@@ -182,13 +183,13 @@ generator/             test case → Playwright test (own config, outside the ma
 
 ## What is covered
 
-**UI — 22 tests** (SauceDemo)
-- *Positive (12 — the 5–7 core scenarios, split so one failing step cannot hide another: one test per sort direction, cart add and remove, checkout summary, checkout after a removal and confirmation, plus logout):* login; catalog (exact names, prices, Add to cart buttons); sorting by name and by price in both directions, comparing the **whole** list with the known order; cart add (the price shown in the catalog, quantity 1) and remove; the order summary of one recorded cart (item prices, item total, tax, total); an order after one of two products was removed (only the other product, and its amounts); the order confirmation; logout.
-- *Negative / boundary (7, one test per case):* rejected credentials (locked-out user, wrong password, empty username) with exact errors; opening the catalog without a session; each empty required checkout field (with a product in the cart, like the bug 2 report).
+**UI — 25 tests** (SauceDemo)
+- *Positive (14 — the 5–7 core scenarios, split so one failing step cannot hide another: one test per sort direction, cart add and remove, checkout summary, checkout after a removal and confirmation, plus logout):* login; catalog (exact names, prices, Add to cart buttons); sorting by name and by price in both directions, comparing the **whole** list with the known order; cart add (the price shown in the catalog, quantity 1) and remove; the cart after a page reload and after Reset App State; the order summary of one recorded cart (item prices, item total, tax, total); an order after one of two products was removed (only the other product, and its amounts); the order confirmation; logout.
+- *Negative / boundary (8, one test per case):* rejected credentials (locked-out user, wrong password, empty username, empty password) with exact errors; opening the catalog without a session; each empty required checkout field (with a product in the cart, like the bug 2 report).
 - *Known bugs, `test.fail()` (3):* [bug 1](#bug-1), [bug 2](#bug-2), [bug 7](#bug-7).
 
-**API — 14 tests** (Restful-Booker)
-- *Positive (5):* auth token, create, PUT, PATCH, delete → 404.
+**API — 15 tests** (Restful-Booker)
+- *Positive (6):* auth token, create, PUT, PATCH, delete → 404, search by first and last name.
 - *Negative (5):* PUT / DELETE without a token and with an invalid token → 403, booking unchanged (4 cases); GET of a non-existent id → 404.
 - *Known bugs, `test.fail()` (4):* [bug 3](#bug-3), [bug 4](#bug-4), [bug 5](#bug-5), [bug 6](#bug-6).
 
@@ -217,7 +218,7 @@ generator/             test case → Playwright test (own config, outside the ma
 **UI**
 - *Browsers and devices:* Chromium only; this project aims at functional coverage, not a browser matrix.
 - *Other accounts* (`problem_user`, `performance_glitch_user`, `error_user`, `visual_user`), visual comparison, accessibility and performance: outside the scope of this project (login, catalog, sorting, cart, checkout).
-- *Menu and secondary controls:* "Reset App State" (exercised only by a generator example, outside the main suite, run as a separate CI step), "About", "Dynamic Catalog" (link `#`), "Cancel" and "Continue Shopping" buttons, "Generate PDF order", product detail pages, social links. They don't carry the five flows this project covers.
+- *Menu and secondary controls:* "About", "Dynamic Catalog" (link `#`), "Cancel" and "Continue Shopping" buttons, "Generate PDF order", product detail pages, social links. They don't carry the five flows this project covers.
 - *Cart edge cases:* removing an item straight from the catalog grid (removal is covered in the cart).
 - *Checkout field limits and formats* (very long text, special characters, postal code format): the app documents no rules, so there is no source of truth to assert against.
 - *Tax rule beyond the two recorded carts* (see Design decisions): the app documents none, so only those carts are asserted.
@@ -225,7 +226,7 @@ generator/             test case → Playwright test (own config, outside the ma
 **API**
 - *Token lifetime / expiry:* the docs state none, and waiting for an expiry would make the suite slow and flaky on a shared sandbox.
 - *Field validation of `PUT` and `PATCH`* and *concurrent changes* to one booking: the API validates almost nothing on create (see the bugs below), so these would repeat the same finding rather than add a new one.
-- *`GET /booking` filtering and pagination* (filtering by name is exercised only by a generator example, outside the main suite, run as a separate CI step), XML responses (`Accept: application/xml` works), `GET /ping`, load testing.
+- *`GET /booking` filtering by dates and pagination* (only the search by name is covered), XML responses (`Accept: application/xml` works), `GET /ping`, load testing.
 - *The validation gaps listed under "Found but not automated":* one more `test.fail()` each would only repeat the "no input validation" finding.
 
 ## Known bugs
@@ -377,7 +378,7 @@ Test: `Cart: the cart is empty after logging out and logging in again`.
 
 ## CI
 
-`.github/workflows/tests.yml` runs on every push (and manually via `workflow_dispatch`): `npm ci` → type check → lint → install Chromium → `npx playwright test` (both projects) → `npm run test:generated` → upload artifacts. The HTML report (`playwright-report`, 14 days) is uploaded on every run, traces of failed tests (`test-results`, 7 days) only on failure. In CI tests are retried twice and `test.only` fails the run.
+`.github/workflows/tests.yml` runs on every push (and manually via `workflow_dispatch`): `npm ci` → type check → lint → install Chromium → `npx playwright test` (both projects) → upload artifacts. The HTML report (`playwright-report`, 14 days) is uploaded on every run, traces of failed tests (`test-results`, 7 days) only on failure. In CI tests are retried twice and `test.only` fails the run.
 
 The "Create .env" step copies `.env.example` and overrides any variable that is set as a repository secret, so a fork without secrets still runs on the public demo values.
 

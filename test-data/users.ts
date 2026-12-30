@@ -10,4 +10,5 @@ export const users = {
     // Deliberately invalid inputs for negative tests — test data, not environment settings.
     wrongPassword: { username: requireEnv('SAUCE_USERNAME'), password: 'wrong_password' },
     noUsername: { username: '', password },
+    noPassword: { username: requireEnv('SAUCE_USERNAME'), password: '' },
 } satisfies Record<string, User>
